@@ -12,7 +12,7 @@ A 100% client-side tool (no servers, zero telemetry, fonts bundled locally) for:
 
 ### Try it in 30 seconds
 
-1. **01 Create Invoice** → "Use demo testnet UA", enter an amount and memo → QR + ZIP-321 URI, open "Verify ZIP-321 URI" to see it decoded back.
+1. **01 Create Invoice** → "Insert Demo Unified Address (Testnet)", enter an amount and memo → QR + ZIP-321 URI, open "Verify ZIP-321 URI" to see it decoded back.
 2. **02 Viewing Key Auditor** → "Load Sample Testnet Audit Bundle" → verdict, export certificate, print receipt.
 
 ## Run locally
