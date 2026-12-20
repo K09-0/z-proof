@@ -1,28 +1,60 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
-import { ChevronLeft, ChevronRight, Circle, Maximize, Pause, Play, RotateCcw, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Circle, Maximize, Pause, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
 import { useDemoData } from '@/components/presentation/demoData';
 import { AddressScene, AuditScene, CertificateScene, InvoiceScene, VerifyScene } from '@/components/presentation/scenesDemo';
 import { OutroScene, ProblemScene, SolutionScene, TechScene, TitleScene } from '@/components/presentation/scenesStory';
 import type { SceneProps } from '@/components/presentation/stage';
+import { useNarration, type NarrationStatus } from '@/components/presentation/useNarration';
 import { useTabRecorder } from '@/components/presentation/useTabRecorder';
 
 const W = 1920;
 const H = 1080;
 
-const SCENES: { id: string; duration: number; Scene: ComponentType<SceneProps> }[] = [
-  { id: 'Title', duration: 6500, Scene: TitleScene },
-  { id: 'Problem', duration: 9000, Scene: ProblemScene },
-  { id: 'Solution', duration: 8500, Scene: SolutionScene },
-  { id: 'Address', duration: 10000, Scene: AddressScene },
-  { id: 'Invoice', duration: 10000, Scene: InvoiceScene },
-  { id: 'Verify', duration: 8500, Scene: VerifyScene },
-  { id: 'Audit', duration: 10500, Scene: AuditScene },
-  { id: 'Certificate', duration: 10000, Scene: CertificateScene },
-  { id: 'Tech', duration: 9000, Scene: TechScene },
-  { id: 'Outro', duration: 9000, Scene: OutroScene },
+const SCENES: { id: string; duration: number; Scene: ComponentType<SceneProps>; narration: string }[] = [
+  { id: 'Title', duration: 6500, Scene: TitleScene, narration: 'Z-PROOF. Private Zcash invoices, and provable payments, without exposing your wallet.' },
+  {
+    id: 'Problem',
+    duration: 9000,
+    Scene: ProblemScene,
+    narration: 'A transparent payment is public forever: addresses, amounts, full history. Proving it to an auditor usually means handing over everything.',
+  },
+  {
+    id: 'Solution',
+    duration: 8500,
+    Scene: SolutionScene,
+    narration: 'Z-PROOF does two things. Create private invoices. Then disclose a single payment to an auditor, with a read-only viewing key.',
+  },
+  {
+    id: 'Address',
+    duration: 10000,
+    Scene: AddressScene,
+    narration: 'Every address is fully decoded, not guessed by prefix: Bech32m checksum, F4Jumble, and each receiver. Transparent addresses are flagged in red.',
+  },
+  {
+    id: 'Invoice',
+    duration: 10000,
+    Scene: InvoiceScene,
+    narration: 'One form produces a spec-exact ZIP-321 link. The memo carries the invoice ID as Base64URL, and the QR code is ready to scan.',
+  },
+  { id: 'Verify', duration: 8500, Scene: VerifyScene, narration: 'The verifier decodes the link back: address, amount and memo, matching the form byte for byte.' },
+  {
+    id: 'Audit',
+    duration: 10500,
+    Scene: AuditScene,
+    narration: 'The auditor adds a viewing key and the transaction. Memo, amount, pool and network are checked one by one. Verified.',
+  },
+  {
+    id: 'Certificate',
+    duration: 10000,
+    Scene: CertificateScene,
+    narration: 'The result is a hashed certificate. The key itself is never included, and what cannot be verified is stated openly.',
+  },
+  { id: 'Tech', duration: 9000, Scene: TechScene, narration: 'Real cryptography, zero mocks. All sixty official test vectors pass, with no network requests and no backend.' },
+  { id: 'Outro', duration: 9000, Scene: OutroScene, narration: 'Z-PROOF runs entirely in your browser. Scan the code, and try it now.' },
 ];
 
 const LAST = SCENES.length - 1;
+const SCRIPTS = SCENES.map((s) => s.narration);
 
 function useStageScale() {
   const [scale, setScale] = useState(1);
@@ -42,6 +74,7 @@ export function Presentation({ startScene = 0, onExit }: { startScene?: number; 
   const [pos, setPos] = useState({ index: Math.max(0, Math.min(LAST, startScene)), t: 0 });
   const [playing, setPlaying] = useState(true);
   const [idle, setIdle] = useState(false);
+  const [voiceOn, setVoiceOn] = useState(true);
   const stopTimer = useRef<ReturnType<typeof setTimeout>>();
 
   useEffect(() => {
@@ -79,6 +112,7 @@ export function Presentation({ startScene = 0, onExit }: { startScene?: number; 
 
   const finished = pos.index === LAST && pos.t >= SCENES[LAST].duration;
   const { recording, stop } = recorder;
+  const narration = useNarration({ scripts: SCRIPTS, index: pos.index, playing: playing && !finished, enabled: voiceOn });
 
   useEffect(() => {
     if (!finished) return;
@@ -155,10 +189,13 @@ export function Presentation({ startScene = 0, onExit }: { startScene?: number; 
 
       {!recording && (
         <Controls
-          visible={!idle || !playing || finished}
+          visible={!idle || !playing || finished || (voiceOn && narration.status === 'blocked')}
           playing={playing && !finished}
           index={pos.index}
           error={recorder.error}
+          voiceOn={voiceOn}
+          voiceStatus={narration.status}
+          onVoice={() => setVoiceOn((v) => !v)}
           onPlay={togglePlay}
           onGo={go}
           onRestart={() => {
@@ -178,6 +215,9 @@ interface ControlsProps {
   playing: boolean;
   index: number;
   error: string | null;
+  voiceOn: boolean;
+  voiceStatus: NarrationStatus;
+  onVoice: () => void;
   onPlay: () => void;
   onGo: (index: number) => void;
   onRestart: () => void;
@@ -185,7 +225,13 @@ interface ControlsProps {
   onExit: () => void;
 }
 
-function Controls({ visible, playing, index, error, onPlay, onGo, onRestart, onRecord, onExit }: ControlsProps) {
+const VOICE_NOTICE: Partial<Record<NarrationStatus, string>> = {
+  blocked: 'Click anywhere to start the voiceover',
+  unavailable: 'No on-device English voice found — voiceover off (cloud voices are not used: zero telemetry)',
+};
+
+function Controls({ visible, playing, index, error, voiceOn, voiceStatus, onVoice, onPlay, onGo, onRestart, onRecord, onExit }: ControlsProps) {
+  const notice = voiceOn ? VOICE_NOTICE[voiceStatus] : undefined;
   const btn = 'flex h-11 items-center justify-center gap-2 border-l border-paper/30 px-4 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors hover:bg-paper hover:text-ink';
   const fullscreen = () => {
     if (document.fullscreenElement) void document.exitFullscreen();
@@ -195,6 +241,7 @@ function Controls({ visible, playing, index, error, onPlay, onGo, onRestart, onR
   return (
     <div className={`absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 px-3 pb-3 transition-opacity duration-300 focus-within:opacity-100 ${visible ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
       {error && <p className="border border-signal bg-ink px-4 py-2 font-mono text-[11px] uppercase tracking-wider text-signal">{error}</p>}
+      {notice && <p className="border border-paper/40 bg-ink px-4 py-2 text-center font-mono text-[11px] uppercase tracking-wider text-paper">{notice}</p>}
       <div className="flex max-w-full flex-wrap items-stretch justify-center border border-paper/30 bg-ink">
         <button type="button" onClick={() => onGo(index - 1)} disabled={index === 0} aria-label="Previous scene" className={`${btn} border-l-0 disabled:opacity-30`}>
           <ChevronLeft size={16} />
@@ -219,6 +266,15 @@ function Controls({ visible, playing, index, error, onPlay, onGo, onRestart, onR
         <button type="button" onClick={onRestart} aria-label="Restart" className={btn}>
           <RotateCcw size={14} />
         </button>
+        <button
+          type="button"
+          onClick={onVoice}
+          aria-pressed={voiceOn}
+          aria-label={voiceOn ? 'Mute voiceover' : 'Unmute voiceover'}
+          className={`${btn} ${voiceOn && voiceStatus !== 'unavailable' ? '' : 'text-paper/50'}`}
+        >
+          {voiceOn && voiceStatus !== 'unavailable' ? <Volume2 size={15} /> : <VolumeX size={15} />} Voice
+        </button>
         <button type="button" onClick={fullscreen} aria-label="Fullscreen" className={btn}>
           <Maximize size={14} />
         </button>
@@ -230,7 +286,7 @@ function Controls({ visible, playing, index, error, onPlay, onGo, onRestart, onR
         </button>
       </div>
       <p className="hidden font-mono text-[10px] uppercase tracking-widest text-paper/50 sm:block">
-        Space play / pause · ← → scenes · Esc exit · Record: choose “This tab”, playback restarts and the file downloads at the end
+        Space play / pause · ← → scenes · Esc exit · Record: choose “This tab” + “Share audio”, playback restarts and the file downloads at the end
       </p>
     </div>
   );

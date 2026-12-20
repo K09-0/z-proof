@@ -21,7 +21,7 @@ export function useTabRecorder(fileName: string) {
 
     let stream: MediaStream;
     try {
-      const options = { video: { frameRate: 30 }, audio: false, preferCurrentTab: true, selfBrowserSurface: 'include' };
+      const options = { video: { frameRate: 30 }, audio: true, systemAudio: 'include', preferCurrentTab: true, selfBrowserSurface: 'include' };
       stream = await navigator.mediaDevices.getDisplayMedia(options as DisplayMediaStreamOptions);
     } catch (e) {
       setError(
