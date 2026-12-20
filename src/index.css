@@ -1,0 +1,72 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    background: #0a0a0a;
+    color: #ffffff;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply font-sans leading-normal;
+    overflow-x: clip;
+  }
+  ::selection {
+    background: #ff0022;
+    color: #ffffff;
+  }
+  :focus-visible {
+    outline: 1px solid #ff0022;
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .label {
+    @apply font-mono text-[11px] uppercase tracking-[0.18em] text-paper/60;
+  }
+  .field {
+    @apply w-full border border-paper/30 bg-transparent px-4 py-3 font-mono text-sm text-paper placeholder:text-paper/30 transition-colors duration-150 hover:border-paper/60 focus:border-paper focus:outline-none;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 border px-4 py-3 font-mono text-xs font-semibold uppercase tracking-[0.14em] transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-30;
+  }
+  .btn-primary {
+    @apply btn border-signal bg-signal text-paper enabled:hover:bg-paper enabled:hover:text-ink enabled:hover:border-paper;
+  }
+  .btn-ghost {
+    @apply btn border-paper/40 text-paper enabled:hover:border-paper enabled:hover:bg-paper enabled:hover:text-ink;
+  }
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  tr {
+    break-inside: avoid;
+  }
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-enter {
+  animation: enter 180ms ease-out both;
+}
