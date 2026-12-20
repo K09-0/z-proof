@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ShieldHalf } from 'lucide-react';
+import { MonitorPlay, ShieldHalf } from 'lucide-react';
 import { AuditorView } from '@/components/audit/AuditorView';
 import { CreateInvoiceView } from '@/components/CreateInvoiceView';
+import { Presentation } from '@/components/presentation/Presentation';
 import { useInvoiceHistory } from '@/hooks/useInvoiceHistory';
 import type { Network } from '@/lib/zcash/address';
 
@@ -14,6 +15,29 @@ const TABS: { id: Tab; index: string; label: string }[] = [
 
 const NETWORKS = ['mainnet', 'testnet'] as const;
 const NETWORK_KEY = 'zproof.network.v1';
+const PRESENT_HASH = '#present';
+
+function parseHash(): { open: boolean; scene: number } {
+  const m = /^#present(?:\/(\d{1,2}))?$/.exec(window.location.hash);
+  return { open: m !== null, scene: m?.[1] ? Number(m[1]) - 1 : 0 };
+}
+
+function usePresentationRoute() {
+  const [route, setRoute] = useState(parseHash);
+  useEffect(() => {
+    const sync = () => setRoute(parseHash());
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  }, []);
+  const show = () => {
+    window.location.hash = PRESENT_HASH;
+  };
+  const hide = () => {
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    setRoute({ open: false, scene: 0 });
+  };
+  return { ...route, show, hide };
+}
 
 function initialNetwork(): Network {
   try {
@@ -27,6 +51,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('create');
   const history = useInvoiceHistory();
   const [network, setNetwork] = useState<Network>(initialNetwork);
+  const presentation = usePresentationRoute();
 
   useEffect(() => {
     try {
@@ -93,6 +118,13 @@ export default function App() {
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={presentation.show}
+            className="group flex items-center gap-3 border-t border-paper/20 px-6 py-4 text-left text-paper/60 transition-colors hover:bg-signal hover:text-paper sm:ml-auto sm:border-l sm:border-t-0 sm:px-8"
+          >
+            <MonitorPlay size={14} className="text-signal transition-colors group-hover:text-paper" /> Pitch Presentation
+          </button>
         </nav>
 
         <div className={tab === 'create' ? 'print:hidden' : 'hidden'}>
@@ -107,6 +139,7 @@ export default function App() {
           <span>Bech32m · F4Jumble · BLAKE2b · SHA-256 verified locally</span>
         </footer>
       </div>
+      {presentation.open && <Presentation key={presentation.scene} startScene={presentation.scene} onExit={presentation.hide} />}
     </div>
   );
 }

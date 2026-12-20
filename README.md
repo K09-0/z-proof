@@ -4,6 +4,8 @@ Built for **Zcash Build Weekend Kazakhstan**.
 
 **Live demo:** https://k09-0.github.io/z-proof/
 
+**Pitch presentation (90 s, auto-play, recordable to video):** https://k09-0.github.io/z-proof/#present
+
 A 100% client-side tool (no servers, zero telemetry, fonts bundled locally) for:
 
 - **Create Invoice** — ZIP-321 payment request URIs + QR codes. Real ZIP-316 Unified Address decoding (Bech32m, F4Jumble, BLAKE2b), Sapling and transparent (Base58Check) validation, 8-decimal amounts, 512-byte UTF-8 memo encoded as Base64URL, local invoice history.
